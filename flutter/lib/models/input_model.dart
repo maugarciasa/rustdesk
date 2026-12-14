@@ -333,6 +333,11 @@ class ToReleaseKeys {
   }
 }
 
+bool _isVolumeKey(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.audioVolumeMute ||
+    key == LogicalKeyboardKey.audioVolumeDown ||
+    key == LogicalKeyboardKey.audioVolumeUp;
+
 class InputModel {
   // Side mouse button support for Linux.
   // Flutter's Linux embedder drops X11 button 8/9 events, so we capture them
@@ -748,6 +753,8 @@ class InputModel {
   }
 
   KeyEventResult handleRawKeyEvent(RawKeyEvent e) {
+    // Leave them unhandled so that Windows changes the local volume.
+    if (isWindows && _isVolumeKey(e.logicalKey)) return KeyEventResult.ignored;
     if (_localFlutterShortcuts.tryDispatchRaw(e)) return KeyEventResult.handled;
     if (isViewOnly) {
       if (isWeb && !isInputSourceFlutter) return KeyEventResult.ignored;
@@ -844,6 +851,8 @@ class InputModel {
   }
 
   KeyEventResult handleKeyEvent(KeyEvent e) {
+    // Leave them unhandled so that Windows changes the local volume.
+    if (isWindows && _isVolumeKey(e.logicalKey)) return KeyEventResult.ignored;
     if (_localFlutterShortcuts.tryDispatch(e)) return KeyEventResult.handled;
     if (isViewOnly) {
       if (isWeb && !isInputSourceFlutter) return KeyEventResult.ignored;
