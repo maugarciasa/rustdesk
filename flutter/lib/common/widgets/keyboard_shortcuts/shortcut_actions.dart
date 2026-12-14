@@ -115,6 +115,8 @@ final List<KeyboardShortcutActionGroup> kKeyboardShortcutActionGroups = [
     KeyboardShortcutActionEntry(
         kShortcutActionToggleQualityMonitor, 'Show quality monitor'),
     KeyboardShortcutActionEntry(kShortcutActionToggleMute, 'Mute'),
+    KeyboardShortcutActionEntry(kShortcutActionVolumeUp, 'Volume up'),
+    KeyboardShortcutActionEntry(kShortcutActionVolumeDown, 'Volume down'),
     KeyboardShortcutActionEntry(
         kShortcutActionToggleEnableFileCopyPaste, 'Enable file copy and paste'),
     KeyboardShortcutActionEntry(

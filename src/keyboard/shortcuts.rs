@@ -33,6 +33,8 @@ pub mod action_id {
     pub const RESTART_REMOTE: &str       = "restart_remote";
     pub const RESET_CANVAS: &str         = "reset_canvas";
     pub const TOGGLE_MUTE: &str          = "toggle_mute";
+    pub const VOLUME_UP: &str            = "volume_up";
+    pub const VOLUME_DOWN: &str          = "volume_down";
     pub const PIN_TOOLBAR: &str          = "pin_toolbar";
     pub const VIEW_MODE_ORIGINAL: &str   = "view_mode_original";
     pub const VIEW_MODE_ADAPTIVE: &str   = "view_mode_adaptive";
@@ -118,6 +120,8 @@ pub fn default_bindings() -> Vec<Binding> {
         Binding { action: action_id::TOGGLE_MUTE.into(),               mods: prefix(), key: "s".into() },
         Binding { action: action_id::TOGGLE_BLOCK_INPUT.into(),        mods: prefix(), key: "i".into() },
         Binding { action: action_id::TOGGLE_CHAT.into(),               mods: prefix(), key: "c".into() },
+        Binding { action: action_id::VOLUME_UP.into(),                 mods: prefix(), key: "arrow_up".into() },
+        Binding { action: action_id::VOLUME_DOWN.into(),               mods: prefix(), key: "arrow_down".into() },
     ]
 }
 
