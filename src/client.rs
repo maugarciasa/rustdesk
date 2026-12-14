@@ -2159,6 +2159,24 @@ pub struct AudioHandler {
     playback_status: Arc<audio_playback::AudioPlaybackStatus>,
     #[cfg(target_os = "windows")]
     playback_recovery: audio_playback_recovery::PlaybackRecovery,
+    // Percent cut from the volume, so that the default (0) means full volume.
+    attenuation: u8,
+}
+
+/// Peer option holding the playback volume of the remote audio, in percent.
+const REMOTE_AUDIO_VOLUME_OPTION: &str = "remote-audio-volume";
+
+/// Percent to cut from the remote audio. An unset or invalid volume means full volume.
+fn audio_attenuation(volume: &str) -> u8 {
+    100 - volume.parse::<u8>().unwrap_or(100).min(100)
+}
+
+fn attenuate(samples: &mut [f32], attenuation: u8) {
+    if attenuation == 0 {
+        return;
+    }
+    let gain = f32::from(100u8.saturating_sub(attenuation)) / 100.;
+    samples.iter_mut().for_each(|s| *s *= gain);
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -2528,6 +2546,7 @@ impl AudioHandler {
             };
             let channels = self.channels;
             let n = decoded_frames * channels as usize;
+            attenuate(&mut buffer[0..n], self.attenuation);
             #[cfg(not(target_os = "linux"))]
             {
                 let config = DecodedAudioConfig {
@@ -2607,7 +2626,22 @@ fn is_supported_audio_channel_count(channels: u32) -> bool {
 
 #[cfg(test)]
 mod audio_format_tests {
-    use super::is_supported_audio_channel_count;
+    use super::{attenuate, audio_attenuation, is_supported_audio_channel_count};
+
+    #[test]
+    fn remote_audio_volume_scales_samples() {
+        assert_eq!(audio_attenuation(""), 0);
+        assert_eq!(audio_attenuation("abc"), 0);
+        assert_eq!(audio_attenuation("200"), 0);
+        assert_eq!(audio_attenuation("25"), 75);
+        assert_eq!(audio_attenuation("0"), 100);
+
+        let mut samples = [1.0, -0.5];
+        attenuate(&mut samples, audio_attenuation("50"));
+        assert_eq!(samples, [0.5, -0.25]);
+        attenuate(&mut samples, audio_attenuation("0"));
+        assert_eq!(samples, [0.0, 0.0]);
+    }
 
     #[test]
     fn only_mono_and_stereo_are_supported() {
@@ -3982,6 +4016,7 @@ pub enum MediaData {
     VideoFrame(Box<VideoFrame>),
     AudioFrame(Box<AudioFrame>),
     AudioFormat(AudioFormat),
+    AudioAttenuation(u8),
     Reset,
     RecordScreen(bool),
 }
@@ -4151,6 +4186,8 @@ pub fn start_audio_thread() -> MediaSender {
     let (audio_sender, audio_receiver) = mpsc::channel::<MediaData>();
     std::thread::spawn(move || {
         let mut audio_handler = AudioHandler::default();
+        // Kept here because a new audio format resets the handler.
+        let mut attenuation = 0;
         loop {
             #[cfg(target_os = "windows")]
             let received = audio_handler.receive_audio(&audio_receiver);
@@ -4159,8 +4196,10 @@ pub fn start_audio_thread() -> MediaSender {
             if let Ok(data) = received {
                 match data {
                     MediaData::AudioFrame(af) => {
+                        audio_handler.attenuation = attenuation;
                         audio_handler.handle_frame(*af);
                     }
+                    MediaData::AudioAttenuation(value) => attenuation = value,
                     MediaData::AudioFormat(f) => {
                         log::debug!("recved audio format, sample rate={}", f.sample_rate);
                         audio_handler.handle_format(f);

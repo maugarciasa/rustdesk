@@ -257,6 +257,8 @@ const String kOptionKeepAwakeDuringIncomingSessions = "keep-awake-during-incomin
 const String kOptionKeepAwakeDuringOutgoingSessions = "keep-awake-during-outgoing-sessions";
 
 const String kOptionShowMobileAction = "showMobileActions";
+// Must match REMOTE_AUDIO_VOLUME_OPTION in src/client.rs.
+const String kOptionRemoteAudioVolume = "remote-audio-volume";
 
 const String kUrlActionClose = "close";
 

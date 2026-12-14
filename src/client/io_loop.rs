@@ -74,6 +74,8 @@ use std::{
 pub struct Remote<T: InvokeUiSession> {
     handler: Session<T>,
     audio_sender: MediaSender,
+    // Last volume cut sent to the audio thread.
+    audio_attenuation: u8,
     receiver: mpsc::UnboundedReceiver<Data>,
     sender: mpsc::UnboundedSender<Data>,
     // Stop sending local audio to remote client.
@@ -132,6 +134,7 @@ impl<T: InvokeUiSession> Remote<T> {
         Self {
             handler,
             audio_sender: crate::client::start_audio_thread(),
+            audio_attenuation: 0,
             receiver,
             sender,
             read_jobs: Vec::new(),
@@ -2502,7 +2505,18 @@ impl<T: InvokeUiSession> Remote<T> {
                     self.handler.handle_test_delay(t, peer).await;
                 }
                 Some(message::Union::AudioFrame(frame)) => {
-                    if !self.handler.lc.read().unwrap().disable_audio.v {
+                    let (disabled, attenuation) = {
+                        let lc = self.handler.lc.read().unwrap();
+                        let volume = lc.get_ui_flutter(client::REMOTE_AUDIO_VOLUME_OPTION);
+                        (lc.disable_audio.v, client::audio_attenuation(&volume))
+                    };
+                    if !disabled {
+                        if self.audio_attenuation != attenuation {
+                            self.audio_attenuation = attenuation;
+                            self.audio_sender
+                                .send(MediaData::AudioAttenuation(attenuation))
+                                .ok();
+                        }
                         self.audio_sender
                             .send(MediaData::AudioFrame(Box::new(frame)))
                             .ok();

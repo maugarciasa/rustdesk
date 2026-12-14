@@ -1784,6 +1784,11 @@ class _DisplayMenuState extends State<_DisplayMenu> {
         if (ffi.connType == ConnType.defaultConn) cursorToggles(),
         Divider(),
         toggles(),
+        // The web client plays audio outside the Rust code that applies the volume.
+        if (!isWeb &&
+            ffi.connType == ConnType.defaultConn &&
+            perms['audio'] != false)
+          _RemoteVolumeSlider(sessionId: ffi.sessionId),
       ];
       // privacy mode
       final privacyModeState = PrivacyModeState.find(id);
@@ -2045,6 +2050,69 @@ class _DisplayMenuState extends State<_DisplayMenu> {
                       ffi: ffi))
                   .toList());
         });
+  }
+}
+
+/// Volume of the remote audio on this computer, saved per peer.
+class _RemoteVolumeSlider extends StatefulWidget {
+  final SessionID sessionId;
+  const _RemoteVolumeSlider({required this.sessionId});
+
+  @override
+  State<_RemoteVolumeSlider> createState() => _RemoteVolumeSliderState();
+}
+
+class _RemoteVolumeSliderState extends State<_RemoteVolumeSlider> {
+  double _volume = 100;
+
+  @override
+  void initState() {
+    super.initState();
+    bind
+        .sessionGetFlutterOption(
+            sessionId: widget.sessionId, k: kOptionRemoteAudioVolume)
+        .then((v) {
+      final saved = int.tryParse(v ?? '');
+      if (saved != null && mounted) {
+        setState(() => _volume = saved.clamp(0, 100).toDouble());
+      }
+    });
+  }
+
+  void _setVolume(double value) {
+    setState(() => _volume = value);
+    bind.sessionSetFlutterOption(
+        sessionId: widget.sessionId,
+        k: kOptionRemoteAudioVolume,
+        v: value.round().toString());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+      child: Row(children: [
+        Tooltip(
+          message: translate('Volume'),
+          child: const Icon(Icons.volume_up, size: 16),
+        ),
+        Expanded(
+          child: Semantics(
+            label: translate('Volume'),
+            child: Slider(
+              value: _volume,
+              max: 100,
+              divisions: 20,
+              onChanged: _setVolume,
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 36,
+          child: Text('${_volume.round()}%', textAlign: TextAlign.end),
+        ),
+      ]),
+    );
   }
 }
 
