@@ -473,6 +473,28 @@ void registerSessionShortcutActions(
     ffi.chatModel.toggleChatOverlay();
   });
 
+  // Remote audio volume on this computer, in 10% steps. Same availability as
+  // the slider in the Display menu.
+  if (!isWeb && ffi.connType == ConnType.defaultConn) {
+    Future<void> changeVolume(int delta) async {
+      if (ffi.ffiModel.permissions['audio'] == false) return;
+      final saved = await bind.sessionGetFlutterOption(
+          sessionId: ffi.sessionId, k: kOptionRemoteAudioVolume);
+      final volume =
+          ((int.tryParse(saved ?? '') ?? 100) + delta).clamp(0, 100).toInt();
+      await bind.sessionSetFlutterOption(
+          sessionId: ffi.sessionId,
+          k: kOptionRemoteAudioVolume,
+          v: volume.toString());
+      showToast('${translate('Volume')}: $volume%');
+    }
+
+    ffi.shortcutModel
+        .register(kShortcutActionVolumeUp, () => changeVolume(10));
+    ffi.shortcutModel
+        .register(kShortcutActionVolumeDown, () => changeVolume(-10));
+  }
+
   // Toggle Voice Call — start when idle, hang up when active. Mirrors the
   // toolbar's `_VoiceCallMenu` state-driven button. Web bridge throws
   // UnimplementedError on both sessionRequestVoiceCall and

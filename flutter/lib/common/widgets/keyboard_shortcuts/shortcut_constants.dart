@@ -34,6 +34,8 @@ const kShortcutActionsRunOnKeyUp = {
   kShortcutActionToggleChat,
 };
 const kShortcutActionToggleMute = 'toggle_mute';
+const kShortcutActionVolumeUp = 'volume_up';
+const kShortcutActionVolumeDown = 'volume_down';
 const kShortcutActionPinToolbar = 'pin_toolbar';
 const kShortcutActionViewModeOriginal = 'view_mode_original';
 const kShortcutActionViewModeAdaptive = 'view_mode_adaptive';
@@ -113,6 +115,8 @@ final List<Map<String, Object>> kDefaultShortcutBindings = [
     [kShortcutActionToggleMute,             's'],
     [kShortcutActionToggleBlockInput,       'i'],
     [kShortcutActionToggleChat,             'c'],
+    [kShortcutActionVolumeUp,               'arrow_up'],
+    [kShortcutActionVolumeDown,             'arrow_down'],
   ])
     {
       'action': entry[0],
