@@ -709,6 +709,13 @@ fn start_grab_loop() {
                 return (!client::handle_unicode_packet(&event)).then_some(event);
             }
 
+            // Volume mute, down and up (VK 0xAD..=0xAF) belong to this computer: they
+            // control what is heard here, so they are never sent to the remote.
+            #[cfg(windows)]
+            if (0xAD..=0xAF).contains(&event.platform_code) {
+                return Some(event);
+            }
+
             // fix #2211：CAPS LOCK don't work
             if key == Key::CapsLock || key == Key::NumLock {
                 return Some(event);
